@@ -1,37 +1,55 @@
 # CICIoT2023 Veri Setinde Az Örnekli Web Saldırılarının Tespiti (Web-IDS)
 
+**Ekip:** Rümeysa Bodur, Özge Külünk, Yağmur Çok  
+**Danışman:** Arş. Gör. Dr. Mustafa Yazıcı
+
 ## Proje Hakkında
 
 Nesnelerin İnterneti (IoT) ağlarında DDoS gibi yüksek hacimli saldırılar kolayca tespit edilebilirken, **web tabanlı ve az örnekli saldırılar** devasa normal trafik ve diğer saldırı türleri arasında kaybolarak yüksek yanlış negatif (kaçırılan saldırı) oranlarına yol açmaktadır.
 
-Bu proje, **CICIoT2023** veri setinin (169 parça, 46.686.579 satır, 47 özellik) içerisinden ayıklanan **6 az örnekli web saldırısı** ve **Normal (Benign)** trafik üzerinde yüksek başarımlı, açıklanabilir bir makine öğrenmesi tabanlı Saldırı Tespit Sistemi (IDS) geliştirmeyi amaçlar.
+Bu proje, **CICIoT2023** veri seti (169 parça, 46.686.579 satır, 47 özellik) içerisinden ayıklanan **6 az örnekli web saldırısı** ve **Normal (`BenignTraffic`)** trafik üzerinde makine öğrenmesi tabanlı, açıklanabilir bir Saldırı Tespit Sistemi (IDS) geliştirmeyi amaçlar.
 
-### Hedef Sınıflar ve Ham Veri Dağılımı
-| Sınıf Adı | Tür | Ham Satır Sayısı |
-| :--- | :--- | :---: |
-| `BenignTraffic` | Normal Trafik | 1.098.195 |
-| `BrowserHijacking` | Web Saldırısı | 5.859 |
-| `CommandInjection` | Web Saldırısı | 5.409 |
-| `SqlInjection` | Web Saldırısı | 5.245 |
-| `XSS` | Web Saldırısı | 3.846 |
-| `Backdoor_Malware` | Web Saldırısı | 3.218 |
-| `Uploading_Attack` | Web Saldırısı | 1.252 |
-
-### Metodoloji ve Teknoloji Yığını
-* **Veri İşleme:** `NaN`/`Inf` temizliği, birebir tekrar eden (duplicate) satırların ve sıfır varyanslı sabit sütunların ayıklanması, veri sızıntısı (data leakage) testleri.
-* **Deney Tasarımı:** Farklı `Benign` oranlarında senaryo karşılaştırmaları, 10 farklı rastgele tohum (10-seed) ile istatistiksel olarak kararlı değerlendirme ve öğrenme eğrileri (learning curves).
-* **Modelleme & Açıklanabilirlik:** Random Forest, XGBoost, LightGBM, veri dengeleme (SMOTE / SMOTE-ENN) ve TreeSHAP tabanlı hata/özellik analizi.
-* **Teknolojiler:** Python 3.13, Pandas, PyArrow, Scikit-learn, XGBoost, LightGBM, Matplotlib, Seaborn.
+### Proje Yol Haritası
+* **Faz 1 — Veri Hattı ve Temel (Baseline / D0) Modeller:** Ham veriden hedef sınıfların ayıklanması, kalite kontrol ve temizlik, iki farklı Normal trafik senaryosu, 10 tohumlu (10-seed) katmanlı bölme, sıfır sızıntı testi, **Random Forest, LightGBM ve XGBoost** modellerinin ham veriyle kıyaslanması ve %25–%100 öğrenme eğrileri.
+* **Faz 2 — Veri Dengeleme, Optimizasyon ve Açıklanabilirlik (XAI):** SMOTE / SMOTE-ENN tabanlı dengeleme deneyleri, hiperparametre optimizasyonu, TreeSHAP ile özellik/hata analizi ve sistem entegrasyonu.
 
 ---
 
-## Ekip ve Görev Dağılımı
+## Sabit Etiket Haritası (Label Mapping) ve Ham Veri Dağılımı
 
-| Ekip Üyesi | Rol | Sorumluluk Alanı |
-| :--- | :--- | :--- |
-| **Rümeysa Bodur** | Proje Kaptanı / Modelleme | Repo yönetimi, PR inceleme, temel model hattı (Random Forest) ve sistem entegrasyonu |
-| **Özge Külünk** | Veri & Altyapı Sorumlusu | Veri temizleme (`02_clean.py`), Benign senaryoları, 10-seed bölme ve sızıntı testleri |
-| **Yağmur Çok** | Modelleme & Analiz | XGBoost eğitimi, hata matrisleri, öğrenme eğrileri ve sınıf bazlı karşılaştırma grafikleri |
+Tüm kodlarda ve modellerde aşağıdaki numaralandırma **kilitlidir**:
+
+| Etiket ID | Sınıf Adı | Tür | Ham Satır Sayısı |
+| :---: | :--- | :--- | :---: |
+| `0` | `BenignTraffic` | Normal Trafik | 1.098.195 |
+| `1` | `Uploading_Attack` | Web Saldırısı | 1.252 |
+| `2` | `Backdoor_Malware` | Web Saldırısı | 3.218 |
+| `3` | `XSS` | Web Saldırısı | 3.846 |
+| `4` | `SqlInjection` | Web Saldırısı | 5.245 |
+| `5` | `CommandInjection` | Web Saldırısı | 5.409 |
+| `6` | `BrowserHijacking` | Web Saldırısı | 5.859 |
+
+---
+
+## Ekip ve Modül Sorumlulukları
+
+| Modül | Rümeysa Bodur | Özge Külünk | Yağmur Çok |
+| :--- | :--- | :--- | :--- |
+| **Veri Hattı** | Repo altyapısı, `01_extract.py`, `raw_filtered.parquet` | `02_clean.py` (NaN/Inf/duplicate/çelişki temizliği, 0–6 etiketleme, `clean_all.parquet`, `cleaning_stats.csv`) | `03_split_verify.py` (`balanced_clean.parquet`, `realistic_clean.parquet`, 10-seed `splits_10seeds.json`, 0 sızıntı testi, `data_inventory_report.md`) |
+| **Modelleme & Analiz** | **Random Forest** (eğitim, hata matrisi, %25–%100 öğrenme eğrisi) | **LightGBM** (eğitim, hata matrisi, %25–%100 öğrenme eğrisi) | **XGBoost** (eğitim, hata matrisi, %25–%100 öğrenme eğrisi) |
+| **Entegrasyon** | Tüm model çıktılarının tek ortamda birleştirilmesi ve karşılaştırmalı raporlama | Tüm model çıktılarının tek ortamda birleştirilmesi ve karşılaştırmalı raporlama | Tüm model çıktılarının tek ortamda birleştirilmesi ve karşılaştırmalı raporlama |
+
+---
+
+## Ortak Teknik Kurallar
+
+1. **Aynı Veri ve Bölme:** Tüm modeller ortak üretilen temiz `.parquet` dosyalarını ve `splits_10seeds.json` indekslerini kullanır; bağımsız bölme yapılmaz.
+2. **Göreceli Yollar:** Kodlarda `C:\Users\...` gibi yerel dosya yolları kullanılmaz; yalnızca `data/processed/...` şeklinde göreceli yollar yazılır.
+3. **Teslim Formatı:** Denemeler `.ipynb` olabilir ancak repoya eklenen nihai kodlar çalıştırılabilir `.py` dosyalarıdır.
+4. **Dengeleme Kuralı (Faz 1):** Temel (D0) kıyaslama aşamasında SMOTE veya yapay çoğaltma uygulanmaz; modeller ham veri üzerinde değerlendirilir.
+5. **Sabit Çıktı Şeması (`.csv`):** Model metrikleri `results/` klasörüne birebir aynı sütun adlarıyla kaydedilir:  
+   `model, senaryo, seed, sinif, recall, precision, f1, pr_auc, fpr`
+6. **Dil Birliği:** Tüm grafik başlıkları ve eksen isimleri Türkçe hazırlanır.
 
 ---
 
@@ -43,8 +61,8 @@ ciciot2023-web-ids/
 │   ├── raw/          # Ham CSV dosyaları (GitHub'a gönderilmez)
 │   └── processed/    # raw_filtered.parquet ve temizlenmiş veriler (GitHub'a gönderilmez)
 ├── scripts/          # Çalıştırılabilir Python kodları (01_extract.py, 02_clean.py, ...)
-├── results/          # Metrik tabloları ve üretilen grafikler
-├── reports/          # Ara rapor ve sunum dosyaları
+├── results/          # Metrik CSV tabloları ve üretilen grafikler
+├── reports/          # Veri raporları ve analiz dokümanları
 ├── requirements.txt  # Sabitlenmiş kütüphane sürümleri
 └── .gitignore        # Veri dosyalarını ve venv klasörünü Git dışında tutar
 ```
@@ -53,7 +71,7 @@ ciciot2023-web-ids/
 
 ## Ekip İçin Adım Adım Çalışma Rehberi
 
-> **Altın Kural:** Kimse doğrudan `main` dalına (branch) kod yazıp pushlamaz. Herkes kendi dalında çalışır, işi bitince Pull Request (PR) açar.
+> **Altın Kural:** Doğrudan `main` dalına (branch) kod yazıp pushlanmaz. Her görev kendi dalında geliştirilir ve Pull Request (PR) ile birleştirilir.
 
 ### Adım 1: İlk Kurulum (Sadece İlk Gün 1 Kez Yapılır)
 
@@ -68,26 +86,21 @@ ciciot2023-web-ids/
    .\venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
-3. Google Drive'dan paylaşılan **`raw_filtered.parquet`** (105 MB) dosyasını indir ve şu klasörün içine yerleştir:
+3. Google Drive üzerinden paylaşılan **`raw_filtered.parquet`** (105 MB) dosyasını indir ve şu klasörün içine yerleştir:
    ```text
    data/processed/raw_filtered.parquet
    ```
 
----
-
 ### Adım 2: Koda Başlamadan Önce GitHub ile Eşitle ve Kendi Dalına (Branch) Geç
 
-Bilgisayarında her yeni oturuma başladığında, diğer arkadaşlarının eklediği güncel kodları almadan **asla kod yazmaya başlama.**
-
-**A) Yeni bir göreve başlıyorsan (Önce `main`'i güncelle, sonra yeni dal aç):**
+**A) Yeni bir göreve başlıyorsan:**
 ```powershell
 git checkout main
 git pull origin main
 git checkout -b feat/adiniz-gorev-adi
 ```
-*Örnek:* `git checkout -b feat/ozge-data-cleaning` veya `git checkout -b feat/yagmur-xgboost`
 
-**B) Daha önce açtığın kendi dalında devam ediyorsan (`main`'deki yenilikleri kendi dalına çek):**
+**B) Daha önce açtığın kendi dalında devam ediyorsan:**
 ```powershell
 git checkout main
 git pull origin main
@@ -95,43 +108,19 @@ git checkout feat/adiniz-gorev-adi
 git merge main
 ```
 
----
-
 ### Adım 3: Kodunu Yaz ve Çalıştır
 
-1. Terminal satırının başında `(venv)` yazdığından emin ol. Yazmıyorsa aktif et:
-   ```powershell
-   .\venv\Scripts\Activate.ps1
-   ```
-2. Kodunu `scripts/` klasörü altına yaz ve çalıştırarak test et (ör. `python scripts/02_clean.py`).
+Terminal satırının başında `(venv)` yazdığından emin ol (yazmıyorsa `.\venv\Scripts\Activate.ps1` çalıştır) ve kodunu `scripts/` altında test et.
 
----
+### Adım 4: Kontrol Et, Commit At ve Pushla
 
-### Adım 4: Değişiklikleri Kontrol Et, Commit At ve Pushla
-
-Kodun hatasız çalıştığında sırasıyla şu 4 komutu uygula:
-
-1. **Kontrol et:** Hangi dosyaların değiştiğini gör (`data/` veya `venv/` kesinlikle listede olmamalı):
-   ```powershell
-   git status
-   ```
-2. **Ekle:** Sadece değiştirdiğin/eklediğin dosyaları seç:
-   ```powershell
-   git add scripts/ilgili_dosya.py
-   ```
-3. **Kaydet (Commit):** Ne yaptığını kısa ve net yaz:
-   ```powershell
-   git commit -m "feat: veri temizleme ve duplicate kontrolu eklendi"
-   ```
-4. **GitHub'a Gönder (Push):** Kendi dalına gönder:
-   ```powershell
-   git push -u origin feat/adiniz-gorev-adi
-   ```
-
----
+```powershell
+git status
+git add scripts/ilgili_dosya.py
+git commit -m "feat: yaptigin degisikligin kisa ozeti"
+git push -u origin feat/adiniz-gorev-adi
+```
 
 ### Adım 5: Pull Request (PR) Aç
 
-1. Push işleminden sonra GitHub repo sayfasına gir.
-2. Üstte çıkan **"Compare & pull request"** butonuna tıkla.
-3. Yaptığın işi ve test çıktısını 2–3 maddeyle özetleyip PR'ı oluştur. Kaptan kontrolünden sonra kodun `main` dalına birleştirilir.
+Push sonrası GitHub repo sayfasında çıkan **"Compare & pull request"** butonuna tıkla, yaptığın işi kısaca özetleyip PR'ı aç. Kontrol sonrası `main` dalına birleştirilir.
