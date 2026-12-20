@@ -1,0 +1,13 @@
+# 1. Sanal ortam (Herkes kendi bilgisayarında kurar, GitHub'a atılmaz)
+venv/
+.venv/
+
+# 2. Veri dosyaları (Çok büyüktür, GitHub'a asla atılmaz)
+data/
+*.csv
+*.parquet
+
+# 3. Python'un arka planda kendi ürettiği geçici dosyalar
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
